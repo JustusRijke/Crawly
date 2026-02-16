@@ -1,7 +1,80 @@
+[build-system]
+requires = [
+    "hatchling",
+    "hatch-vcs",
+]
+build-backend = "hatchling.build"
+
 [project]
 name = "crawly"
-version = "0.1.0"
-description = "Add your description here"
+dynamic = ["version"]
+description = "TODO"
 readme = "README.md"
-requires-python = ">=3.13"
-dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Justus Rijke", email="justusrijke@gmail.com"}]
+requires-python = ">=3.13.0"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Development Status :: 4 - Beta",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Typing :: Typed",
+]
+dependencies = [
+    "click>=8.1",
+]
+
+[project.urls]
+#Homepage = "https://github.com/JustusRijke/py-cli-boilerplate"
+#Issues = "https://github.com/JustusRijke/py-cli-boilerplate/issues"
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-cov>=6",
+    "ruff>=0.10",
+    "ty>=0.0.8",
+    "pre-commit>=4.5.1",
+    "nodeenv>=1.4.0", # Required for pre-commit, version without pkg_resources dependency
+]
+
+[project.scripts]
+py-cli-boilerplate = "crawly:invoke"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/crawly"]
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+local_scheme = "no-local-version"
+
+# Pytest configuration. More info: https://docs.pytest.org/en/stable/reference/reference.html#ini-options-ref
+[tool.pytest]
+strict = true
+testpaths = ["tests"]
+filterwarnings = ["error"] # Treat all warnings as errors (e.g., deprecation warnings)
+addopts = [
+    "-v", # Verbose output
+    "--cov", # Enable coverage 
+    "--cov-branch", # Make sure to cover every decision branch
+    "--cov-report=term-missing", # Report which lines aren't covered
+    "--cov-report=xml", # Dump to XML for Codecov
+]
+
+# Ruff configuration. More info: https://docs.astral.sh/ruff/configuration/
+[tool.ruff.lint]
+extend-select = [
+    "I", # Sort imports
+    "ANN", # Enforce type annotations
+    "PT", # Common style issues or inconsistencies with pytest-based tests
+    # Available rulesets: https://docs.astral.sh/ruff/rules/
+]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true # Combines "as" imports on the same line
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"] # Do not enforce type annotations for tests
