@@ -1,0 +1,38 @@
+# Example Crawly configuration file.
+# Copy to .crawly and adjust to your needs.
+# All values shown are the defaults. CLI arguments override these.
+
+[options]
+keep_query = false        # Keep URL query parameters (default: strip ?key=value)
+save_log = false          # Write log output to log.txt
+verbosity = 0             # 0 = WARNING, 1 = INFO, 2 = DEBUG
+db = "crawly.db"          # SQLite database path
+output = "crawly.csv"     # Output file path (.csv or .xlsx)
+
+[status_codes]
+# Log level per HTTP status code. Exact codes override patterns.
+# Available levels: debug, info, warning, error, critical
+"2xx" = "info"
+"3xx" = "warning"
+"4xx" = "error"
+"5xx" = "error"
+# "301" = "info"          # Example: downgrade 301 redirects to info
+
+[ignore]
+# URLs matching any regex pattern are skipped entirely (not fetched, not stored).
+urls = [
+    "^mailto:",
+    # "^https?://fonts\\.googleapis\\.com",
+    # "^https?://www\\.google\\.com/maps",
+]
+
+[languages]
+# Language prefixes in URL paths for cross-language link detection.
+# A warning is logged when e.g. /nl/page links to /de/page.
+prefixes = [
+    # "nl",
+    # "de",
+    # "en",
+    # "fr",
+    # "es",
+]

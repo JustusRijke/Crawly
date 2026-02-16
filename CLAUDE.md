@@ -36,3 +36,7 @@ Crawly is a sync BFS website link crawler. Entry point: `crawly:invoke` (`__init
 Tests use `pytest-httpserver` for real HTTP server fixtures. The `httpserver` fixture is provided automatically. For testing external links, create a second `HTTPServer(host="127.0.0.1")` manually.
 
 Version is dynamic via `hatch-vcs` (git tags). Pre-release (<1.0.0) so interface changes are permitted.
+
+## Maintenance
+
+When adding or changing config options, keep `example.crawly` in sync — it documents all available options with defaults and comments.
