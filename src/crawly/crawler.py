@@ -74,7 +74,8 @@ def crawl(config: CrawlyConfig, conn: sqlite3.Connection, start_url: str) -> Non
 
     add_url(conn, normalized_start, is_internal=True, found_on="(start)")
 
-    with httpx.Client(follow_redirects=False, timeout=30) as client:
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; Crawly/1.0)"}
+    with httpx.Client(follow_redirects=False, timeout=30, headers=headers) as client:
         while True:
             pending = get_pending_internal(conn)
             if pending is None:
