@@ -51,13 +51,18 @@ def check_cross_language(source_url: str, target_url: str, prefixes: list[str]) 
         )
 
 
-def extract_links(html: str, base_url: str) -> list[str]:
+def extract_links(
+    html: str, base_url: str, ignore_divs: list[str] | None = None
+) -> list[str]:
     soup = BeautifulSoup(html, "html.parser")
+    if ignore_divs:
+        for cls in ignore_divs:
+            for div in soup.find_all("div", class_=cls):
+                div.decompose()
     links = []
     for tag in soup.find_all("a", href=True):
         href = tag["href"]
         absolute = urljoin(base_url, href)
-        # Only http(s)
         if urlparse(absolute).scheme in ("http", "https"):
             links.append(absolute)
     return links
@@ -122,7 +127,7 @@ def _crawl_page(
     if "text/html" not in content_type:
         return
 
-    links = extract_links(response.text, url)
+    links = extract_links(response.text, url, config.ignore_divs)
     for link in links:
         if should_ignore_url(config, link):
             continue

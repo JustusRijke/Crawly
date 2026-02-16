@@ -26,6 +26,7 @@ class CrawlyConfig:
         default_factory=lambda: dict(DEFAULT_STATUS_CODES)
     )
     ignore_urls: list[re.Pattern[str]] = field(default_factory=list)
+    ignore_divs: list[str] = field(default_factory=list)
     language_prefixes: list[str] = field(default_factory=list)
 
 
@@ -51,8 +52,10 @@ def load_config(path: Path) -> CrawlyConfig:
     if "status_codes" in data:
         config.status_codes = {k: v for k, v in data["status_codes"].items()}
 
-    ignore_patterns = data.get("ignore", {}).get("urls", DEFAULT_IGNORE_URLS)
+    ignore_section = data.get("ignore", {})
+    ignore_patterns = ignore_section.get("urls", DEFAULT_IGNORE_URLS)
     config.ignore_urls = [re.compile(p) for p in ignore_patterns]
+    config.ignore_divs = ignore_section.get("divs", [])
 
     config.language_prefixes = data.get("languages", {}).get("prefixes", [])
 

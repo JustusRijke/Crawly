@@ -24,6 +24,11 @@ urls = [
     # "^https?://fonts\\.googleapis\\.com",
     # "^https?://www\\.google\\.com/maps",
 ]
+# Links inside <div> elements with these CSS classes are ignored during extraction.
+# Useful for language switchers or navigation elements that trigger false warnings.
+divs = [
+    # "trp-language-switcher",
+]
 
 [languages]
 # Language prefixes in URL paths for cross-language link detection.

@@ -45,6 +45,7 @@ output = "custom.csv"
 
 [ignore]
 urls = ["^mailto:"]
+divs = ["trp-language-switcher"]
 
 [languages]
 prefixes = ["nl", "de"]
@@ -57,6 +58,7 @@ prefixes = ["nl", "de"]
     assert config.verbosity == 2
     assert config.output == Path("custom.csv")
     assert config.status_codes["301"] == "info"
+    assert config.ignore_divs == ["trp-language-switcher"]
     assert config.language_prefixes == ["nl", "de"]
 
 
@@ -254,6 +256,20 @@ def test_extract_links() -> None:
     assert "http://example.com/page" in links
     assert "https://ext.com" in links
     assert not any("mailto" in link for link in links)
+
+
+def test_extract_links_ignore_divs() -> None:
+    html = """<html><body>
+        <a href="/keep">Keep</a>
+        <div class="trp-language-switcher"><a href="/skip">Skip</a></div>
+        <a href="/also-keep">Also</a>
+    </body></html>"""
+    links = extract_links(
+        html, "http://example.com/", ignore_divs=["trp-language-switcher"]
+    )
+    assert "http://example.com/keep" in links
+    assert "http://example.com/also-keep" in links
+    assert "http://example.com/skip" not in links
 
 
 def test_crawl_basic(httpserver: HTTPServer, tmp_path: Path) -> None:
