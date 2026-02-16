@@ -6,7 +6,7 @@ import click
 from .config import load_config
 from .crawler import crawl
 from .db import init_db
-from .export import PeriodicCsvDump, dump_csv
+from .export import PeriodicDump, dump_output
 from .logger import setup_logging
 
 
@@ -34,7 +34,11 @@ from .logger import setup_logging
     "--db", "db_path", type=click.Path(), default=None, help="SQLite database path"
 )
 @click.option(
-    "--csv", "csv_path", type=click.Path(), default=None, help="CSV output path"
+    "--output",
+    "output_path",
+    type=click.Path(),
+    default=None,
+    help="Output file path (.csv or .xlsx)",
 )
 @click.version_option(package_name="crawly")
 def cli(
@@ -44,7 +48,7 @@ def cli(
     keep_query: bool,
     config_path: str,
     db_path: str | None,
-    csv_path: str | None,
+    output_path: str | None,
 ) -> None:
     """Crawl a website and check for broken links.
 
@@ -61,12 +65,12 @@ def cli(
         config.keep_query = True
     if db_path:
         config.db = Path(db_path)
-    if csv_path:
-        config.csv = Path(csv_path)
+    if output_path:
+        config.output = Path(output_path)
 
     logger = setup_logging(config.verbosity, config.save_log)
     conn = init_db(config.db)
-    periodic = PeriodicCsvDump(conn, config.csv)
+    periodic = PeriodicDump(conn, config.output)
     periodic.start()
 
     try:
@@ -78,7 +82,7 @@ def cli(
         sys.exit(2)
     finally:
         periodic.stop()
-        dump_csv(conn, config.csv)
+        dump_output(conn, config.output)
         conn.close()
 
     logger.info("Crawl complete")

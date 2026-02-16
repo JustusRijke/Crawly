@@ -25,7 +25,7 @@ crawly URL [OPTIONS]
   --keep-query          Keep URL query parameters (default: strip)
   --config PATH         Config file path (default: .crawly)
   --db PATH             SQLite database path (default: crawly.db)
-  --csv PATH            CSV output path (default: crawly.csv)
+  --output PATH         Output file path, .csv or .xlsx (default: crawly.csv)
   --version             Show version
 ```
 
@@ -35,8 +35,8 @@ crawly URL [OPTIONS]
 2. Internal links (same domain) are crawled recursively
 3. External links are fetched once to check the status code
 4. Results are stored in a SQLite database
-5. Every second, the database is dumped to a CSV file (so data is preserved on crash/abort)
-6. On completion (or CTRL-C), a final CSV dump is written
+5. Every second, the database is dumped to the output file (so data is preserved on crash/abort)
+6. On completion (or CTRL-C), a final output dump is written
 
 ### Cross-language detection
 
@@ -52,7 +52,7 @@ keep_query = false
 save_log = false
 verbosity = 0
 db = "crawly.db"
-csv = "crawly.csv"
+output = "crawly.csv"    # or "crawly.xlsx" for Excel
 
 [status_codes]
 # Log level per status code pattern. Exact codes override patterns.

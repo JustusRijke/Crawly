@@ -3,16 +3,25 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from openpyxl import Workbook
+
 from .db import get_all_rows
 
+COLUMNS = ["url", "status_code", "is_internal", "found_on", "language", "crawled_at"]
 
-def dump_csv(conn: sqlite3.Connection, path: Path) -> None:
+
+def dump_output(conn: sqlite3.Connection, path: Path) -> None:
+    if path.suffix == ".xlsx":
+        _dump_xlsx(conn, path)
+    else:
+        _dump_csv(conn, path)
+
+
+def _dump_csv(conn: sqlite3.Connection, path: Path) -> None:
     rows = get_all_rows(conn)
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(
-            ["url", "status_code", "is_internal", "found_on", "language", "crawled_at"]
-        )
+        writer.writerow(COLUMNS)
         for row in rows:
             writer.writerow(
                 [
@@ -26,7 +35,26 @@ def dump_csv(conn: sqlite3.Connection, path: Path) -> None:
             )
 
 
-class PeriodicCsvDump:
+def _dump_xlsx(conn: sqlite3.Connection, path: Path) -> None:
+    rows = get_all_rows(conn)
+    wb = Workbook()
+    ws = wb.active
+    ws.append(COLUMNS)
+    for row in rows:
+        ws.append(
+            [
+                row.url,
+                row.status_code,
+                row.is_internal,
+                row.found_on,
+                row.language,
+                row.crawled_at,
+            ]
+        )
+    wb.save(path)
+
+
+class PeriodicDump:
     def __init__(
         self, conn: sqlite3.Connection, path: Path, interval: float = 1.0
     ) -> None:
@@ -52,5 +80,5 @@ class PeriodicCsvDump:
         self._timer.start()
 
     def _tick(self) -> None:
-        dump_csv(self._conn, self._path)
+        dump_output(self._conn, self._path)
         self._schedule()

@@ -18,7 +18,7 @@ from crawly.crawler import (
     normalize_url,
 )
 from crawly.db import add_url, get_all_rows, get_pending_internal, init_db, mark_crawled
-from crawly.export import PeriodicCsvDump, dump_csv
+from crawly.export import PeriodicDump, dump_output
 
 # --- config tests ---
 
@@ -39,7 +39,7 @@ keep_query = true
 save_log = true
 verbosity = 2
 db = "custom.db"
-csv = "custom.csv"
+output = "custom.csv"
 
 [status_codes]
 "301" = "info"
@@ -58,7 +58,7 @@ prefixes = ["nl", "de"]
     assert config.save_log is True
     assert config.verbosity == 2
     assert config.db == Path("custom.db")
-    assert config.csv == Path("custom.csv")
+    assert config.output == Path("custom.csv")
     assert config.status_codes["301"] == "info"
     assert config.language_prefixes == ["nl", "de"]
 
@@ -140,13 +140,13 @@ def test_db_pending_skips_external(tmp_path: Path) -> None:
 # --- export tests ---
 
 
-def test_dump_csv(tmp_path: Path) -> None:
+def test_dump_output(tmp_path: Path) -> None:
     conn = init_db(tmp_path / "test.db")
     add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
     mark_crawled(conn, "http://example.com", 200, "2024-01-01T00:00:00")
 
     csv_path = tmp_path / "out.csv"
-    dump_csv(conn, csv_path)
+    dump_output(conn, csv_path)
 
     with csv_path.open(encoding="utf-8") as f:
         reader = csv.reader(f)
@@ -163,16 +163,41 @@ def test_dump_csv(tmp_path: Path) -> None:
     conn.close()
 
 
+def test_dump_output_xlsx(tmp_path: Path) -> None:
+    from openpyxl import load_workbook
+
+    conn = init_db(tmp_path / "test.db")
+    add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
+    mark_crawled(conn, "http://example.com", 200, "2024-01-01T00:00:00")
+
+    xlsx_path = tmp_path / "out.xlsx"
+    dump_output(conn, xlsx_path)
+
+    wb = load_workbook(xlsx_path)
+    ws = wb.active
+    rows = list(ws.iter_rows(values_only=True))
+    assert rows[0] == (
+        "url",
+        "status_code",
+        "is_internal",
+        "found_on",
+        "language",
+        "crawled_at",
+    )
+    assert rows[1][0] == "http://example.com"
+    conn.close()
+
+
 def test_periodic_csv_dump_stop_before_start(tmp_path: Path) -> None:
     conn = init_db(tmp_path / "test.db")
-    periodic = PeriodicCsvDump(conn, tmp_path / "out.csv")
+    periodic = PeriodicDump(conn, tmp_path / "out.csv")
     periodic.stop()  # stop without starting
     conn.close()
 
 
 def test_periodic_csv_dump_schedule_after_stop(tmp_path: Path) -> None:
     conn = init_db(tmp_path / "test.db")
-    periodic = PeriodicCsvDump(conn, tmp_path / "out.csv")
+    periodic = PeriodicDump(conn, tmp_path / "out.csv")
     periodic._stop_event.set()
     periodic._schedule()  # should return immediately
     assert periodic._timer is None
@@ -184,7 +209,7 @@ def test_periodic_csv_dump(tmp_path: Path) -> None:
     add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
 
     csv_path = tmp_path / "out.csv"
-    periodic = PeriodicCsvDump(conn, csv_path, interval=0.05)
+    periodic = PeriodicDump(conn, csv_path, interval=0.05)
     periodic.start()
     time.sleep(0.2)  # let tick fire a few times
     periodic.stop()

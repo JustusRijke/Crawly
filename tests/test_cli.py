@@ -20,7 +20,7 @@ def test_cli_crawls_site(httpserver: HTTPServer) -> None:
     runner = CliRunner()
     with runner.isolated_filesystem():
         result = runner.invoke(
-            cli, [httpserver.url_for("/"), "--db", "test.db", "--csv", "test.csv"]
+            cli, [httpserver.url_for("/"), "--db", "test.db", "--output", "test.csv"]
         )
         assert result.exit_code == 0
         assert Path("test.db").exists()
@@ -36,7 +36,14 @@ def test_cli_save_log(httpserver: HTTPServer) -> None:
     with runner.isolated_filesystem():
         result = runner.invoke(
             cli,
-            [httpserver.url_for("/"), "--save-log", "--db", "t.db", "--csv", "t.csv"],
+            [
+                httpserver.url_for("/"),
+                "--save-log",
+                "--db",
+                "t.db",
+                "--output",
+                "t.csv",
+            ],
         )
         assert result.exit_code == 0
         assert Path("log.txt").exists()
@@ -50,7 +57,7 @@ def test_cli_verbose(httpserver: HTTPServer) -> None:
     runner = CliRunner()
     with runner.isolated_filesystem():
         result = runner.invoke(
-            cli, [httpserver.url_for("/"), "-v", "--db", "t.db", "--csv", "t.csv"]
+            cli, [httpserver.url_for("/"), "-v", "--db", "t.db", "--output", "t.csv"]
         )
         assert result.exit_code == 0
 
@@ -67,7 +74,7 @@ def test_cli_with_config_file(httpserver: HTTPServer) -> None:
             encoding="utf-8",
         )
         result = runner.invoke(
-            cli, [httpserver.url_for("/"), "--db", "t.db", "--csv", "t.csv"]
+            cli, [httpserver.url_for("/"), "--db", "t.db", "--output", "t.csv"]
         )
         assert result.exit_code == 0
         assert Path("log.txt").exists()
@@ -82,7 +89,14 @@ def test_cli_keep_query_flag(httpserver: HTTPServer) -> None:
     with runner.isolated_filesystem():
         result = runner.invoke(
             cli,
-            [httpserver.url_for("/"), "--keep-query", "--db", "t.db", "--csv", "t.csv"],
+            [
+                httpserver.url_for("/"),
+                "--keep-query",
+                "--db",
+                "t.db",
+                "--output",
+                "t.csv",
+            ],
         )
         assert result.exit_code == 0
 
@@ -117,7 +131,7 @@ def test_cli_via_subprocess(httpserver: HTTPServer) -> None:
             httpserver.url_for("/"),
             "--db",
             "/tmp/test_crawly.db",
-            "--csv",
+            "--output",
             "/tmp/test_crawly.csv",
         ],
         capture_output=True,

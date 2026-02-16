@@ -22,7 +22,7 @@ class CrawlyConfig:
     save_log: bool = False
     verbosity: int = 0
     db: Path = Path("crawly.db")
-    csv: Path = Path("crawly.csv")
+    output: Path = Path("crawly.csv")
     status_codes: dict[str, str] = field(
         default_factory=lambda: dict(DEFAULT_STATUS_CODES)
     )
@@ -48,8 +48,8 @@ def load_config(path: Path) -> CrawlyConfig:
         config.verbosity = opts["verbosity"]
     if "db" in opts:
         config.db = Path(opts["db"])
-    if "csv" in opts:
-        config.csv = Path(opts["csv"])
+    if "output" in opts:
+        config.output = Path(opts["output"])
 
     if "status_codes" in data:
         config.status_codes = {k: v for k, v in data["status_codes"].items()}
