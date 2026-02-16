@@ -25,7 +25,7 @@ def setup_logging(verbosity: int, save_log: bool) -> logging.Logger:
 
     if save_log:
         file_formatter = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
-        file_handler = logging.FileHandler("log.txt")
+        file_handler = logging.FileHandler("log.txt", encoding="utf-8")
         file_handler.setFormatter(file_formatter)
         logger.addHandler(file_handler)
 

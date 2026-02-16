@@ -1,18 +1,83 @@
-Crawly is a python tool that crawls a website.
-The git repo is based on https://github.com/JustusRijke/py-cli-boilerplate
-The program is inspired by https://linkchecker.github.io/linkchecker/man/linkchecker.html but is meant to be much simpler and only do what the following requirements describe.
-It starts with the URL given via the command line and reads all links in the HTML. So an example commandline is: `crawly http://localhost`
-The results are stored in a SQLlite database.
-It then iterates over the links and repeats this until there are no new URL's found.
-Every second, it dumps the SQLite database to a .csv file, so we don't lose (much) data when program crashes or user aborts (CTRL-C).
-If an URL is outside the given domain, i.e. we give url www.foobar.com and the HTML contains a link to www.xyz.com, Crawly only checks the return code of the URL.
-Crawly reads a config file, .crawly (toml format), which specifies what to log based on the URL return code. For example:
-- If any URL in unreachable (i.e. 404, internal server error, etc), log the error.
-- If any URL is a redirect, log the warning.
-Crawly will be used to test if multilingual websites have correct internal links.
-For instance: a page with url /nl should never link to a page with /de (it points to a link that should be updated, user should never be send to other language website, there is a language switcher for that)
-Crawly should ignore the ?xxxx part of an url (arguments), it should be an option which is enabled by default.
-Claude: you can test the tool with URL http://localhost, this is a local wordpress/woocommerce website for you to test with.
-The logging is quite verbose (log all url's to logger.info).
+# Crawly
 
-Analyse the requirements, ask for clarification where needed.
+A website link checker that crawls from a given URL, stores results in SQLite, and reports broken/redirect links.
+
+Inspired by [LinkChecker](https://linkchecker.github.io/linkchecker/man/linkchecker.html) but much simpler.
+
+## Installation
+
+```bash
+uv sync
+```
+
+## Usage
+
+```bash
+crawly http://localhost
+```
+
+### Options
+
+```
+crawly URL [OPTIONS]
+  -v/--verbose          Increase verbosity (repeatable: -v for INFO, -vv for DEBUG)
+  --save-log            Write log output to log.txt
+  --keep-query          Keep URL query parameters (default: strip)
+  --config PATH         Config file path (default: .crawly)
+  --db PATH             SQLite database path (default: crawly.db)
+  --csv PATH            CSV output path (default: crawly.csv)
+  --version             Show version
+```
+
+### How it works
+
+1. Starts at the given URL and extracts all `<a href>` links from the HTML
+2. Internal links (same domain) are crawled recursively
+3. External links are fetched once to check the status code
+4. Results are stored in a SQLite database
+5. Every second, the database is dumped to a CSV file (so data is preserved on crash/abort)
+6. On completion (or CTRL-C), a final CSV dump is written
+
+### Cross-language detection
+
+For multilingual sites, Crawly detects language prefixes in URL paths (e.g. `/nl/`, `/de/`). If a page links to a different language (e.g. `/nl/page` links to `/de/page`), a warning is logged.
+
+## Configuration
+
+Crawly reads a `.crawly` TOML config file. CLI arguments override config values.
+
+```toml
+[options]
+keep_query = false
+save_log = false
+verbosity = 0
+db = "crawly.db"
+csv = "crawly.csv"
+
+[status_codes]
+# Log level per status code pattern. Exact codes override patterns.
+"2xx" = "info"
+"3xx" = "warning"
+"301" = "info"        # override: 301 is just info
+"4xx" = "error"
+"5xx" = "error"
+
+[ignore]
+# URLs matching any regex are skipped entirely (not fetched, not stored)
+urls = [
+    "^https?://fonts\\.googleapis\\.com",
+    "^mailto:",
+]
+
+[languages]
+# Language prefixes to detect in URL paths
+prefixes = ["nl", "de", "en", "fr", "es"]
+```
+
+## Development
+
+```bash
+uv run pytest              # run tests
+uv run ruff check --fix    # lint
+uv run ruff format         # format
+```

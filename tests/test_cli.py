@@ -2,45 +2,125 @@ import subprocess
 from pathlib import Path
 
 from click.testing import CliRunner
+from pytest_httpserver import HTTPServer
 
 from crawly.cli import cli
 
 
-def test_cli_runs_without_error() -> None:
-    runner = CliRunner()
-    result = runner.invoke(cli, ["hello world"])
-    assert result.exit_code == 0
+def test_cli_crawls_site(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        '<html><body><a href="/about">About</a></body></html>',
+        content_type="text/html",
+    )
+    httpserver.expect_request("/about").respond_with_data(
+        "<html><body>About page</body></html>",
+        content_type="text/html",
+    )
 
-
-def test_save_log_creates_file() -> None:
     runner = CliRunner()
     with runner.isolated_filesystem():
-        result = runner.invoke(cli, ["hello world", "--save-log"])
+        result = runner.invoke(
+            cli, [httpserver.url_for("/"), "--db", "test.db", "--csv", "test.csv"]
+        )
+        assert result.exit_code == 0
+        assert Path("test.db").exists()
+        assert Path("test.csv").exists()
+
+
+def test_cli_save_log(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        "<html><body></body></html>", content_type="text/html"
+    )
+
+    runner = CliRunner()
+    with runner.isolated_filesystem():
+        result = runner.invoke(
+            cli,
+            [httpserver.url_for("/"), "--save-log", "--db", "t.db", "--csv", "t.csv"],
+        )
         assert result.exit_code == 0
         assert Path("log.txt").exists()
 
 
-def test_verbose_flag() -> None:
+def test_cli_verbose(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        "<html><body></body></html>", content_type="text/html"
+    )
+
     runner = CliRunner()
-    result = runner.invoke(cli, ["hello world", "-v"])
-    assert result.exit_code == 0
-    assert "Program started" in result.output
-    assert "Debug logging enabled" not in result.output
+    with runner.isolated_filesystem():
+        result = runner.invoke(
+            cli, [httpserver.url_for("/"), "-v", "--db", "t.db", "--csv", "t.csv"]
+        )
+        assert result.exit_code == 0
 
 
-def test_double_verbose_flag() -> None:
+def test_cli_with_config_file(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        "<html><body></body></html>", content_type="text/html"
+    )
+
     runner = CliRunner()
-    result = runner.invoke(cli, ["hello world", "-vv"])
+    with runner.isolated_filesystem():
+        Path(".crawly").write_text(
+            "[options]\nsave_log = true\nverbosity = 2\n",
+            encoding="utf-8",
+        )
+        result = runner.invoke(
+            cli, [httpserver.url_for("/"), "--db", "t.db", "--csv", "t.csv"]
+        )
+        assert result.exit_code == 0
+        assert Path("log.txt").exists()
+
+
+def test_cli_keep_query_flag(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        "<html><body></body></html>", content_type="text/html"
+    )
+
+    runner = CliRunner()
+    with runner.isolated_filesystem():
+        result = runner.invoke(
+            cli,
+            [httpserver.url_for("/"), "--keep-query", "--db", "t.db", "--csv", "t.csv"],
+        )
+        assert result.exit_code == 0
+
+
+def test_cli_default_db_csv(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        "<html><body></body></html>", content_type="text/html"
+    )
+
+    runner = CliRunner()
+    with runner.isolated_filesystem():
+        result = runner.invoke(cli, [httpserver.url_for("/")])
+        assert result.exit_code == 0
+        assert Path("crawly.db").exists()
+        assert Path("crawly.csv").exists()
+
+
+def test_cli_version() -> None:
+    runner = CliRunner()
+    result = runner.invoke(cli, ["--version"])
     assert result.exit_code == 0
-    assert "Program started" in result.output
-    assert "Debug logging enabled" in result.output
+    assert "version" in result.output
 
 
-def test_cli_via_subprocess() -> None:
+def test_cli_via_subprocess(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        "<html><body></body></html>", content_type="text/html"
+    )
     result = subprocess.run(
-        ["py-cli-boilerplate", "test_output"],
+        [
+            "crawly",
+            httpserver.url_for("/"),
+            "--db",
+            "/tmp/test_crawly.db",
+            "--csv",
+            "/tmp/test_crawly.csv",
+        ],
         capture_output=True,
         text=True,
     )
     assert result.returncode == 0
-    assert "test_output" in result.stdout

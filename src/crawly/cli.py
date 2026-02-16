@@ -1,12 +1,17 @@
 import sys
+from pathlib import Path
 
 import click
 
+from .config import load_config
+from .crawler import crawl
+from .db import init_db
+from .export import PeriodicCsvDump, dump_csv
 from .logger import setup_logging
 
 
 @click.command()
-@click.argument("foobar", type=str)
+@click.argument("url", type=str)
 @click.option(
     "-v",
     "--verbose",
@@ -15,20 +20,65 @@ from .logger import setup_logging
     help="Increase verbosity (-v for INFO, -vv for DEBUG)",
 )
 @click.option("--save-log", is_flag=True, help="Write log output to log.txt")
-@click.version_option(package_name="py-cli-boilerplate")
-def cli(foobar: str, verbosity: int, save_log: bool) -> None:
-    """FOOBAR is an example argument, its value is printed to stdout"""
-    logger = setup_logging(verbosity, save_log)
-    logger.debug("Debug logging enabled")
+@click.option(
+    "--keep-query", is_flag=True, help="Keep URL query parameters (default: strip)"
+)
+@click.option(
+    "--config",
+    "config_path",
+    type=click.Path(),
+    default=".crawly",
+    help="Config file path",
+)
+@click.option(
+    "--db", "db_path", type=click.Path(), default=None, help="SQLite database path"
+)
+@click.option(
+    "--csv", "csv_path", type=click.Path(), default=None, help="CSV output path"
+)
+@click.version_option(package_name="crawly")
+def cli(
+    url: str,
+    verbosity: int,
+    save_log: bool,
+    keep_query: bool,
+    config_path: str,
+    db_path: str | None,
+    csv_path: str | None,
+) -> None:
+    """Crawl a website and check for broken links.
 
-    # Actual program logic goes here
-    logger.info("Program started")
+    URL is the starting URL to crawl (e.g. http://localhost).
+    """
+    config = load_config(Path(config_path))
+
+    # CLI args override config
+    if verbosity:
+        config.verbosity = verbosity
+    if save_log:
+        config.save_log = True
+    if keep_query:
+        config.keep_query = True
+    if db_path:
+        config.db = Path(db_path)
+    if csv_path:
+        config.csv = Path(csv_path)
+
+    logger = setup_logging(config.verbosity, config.save_log)
+    conn = init_db(config.db)
+    periodic = PeriodicCsvDump(conn, config.csv)
+    periodic.start()
 
     try:
-        # Example logic, enclosed in try/except to demonstrate critical error logging
-        print(foobar)
+        crawl(config, conn, url)
+    except KeyboardInterrupt:  # pragma: no cover
+        logger.info("Interrupted by user")
     except Exception as e:  # pragma: no cover
-        logger.critical(f"Error: {e}", exc_info=True)
+        logger.critical("Error: %s", e, exc_info=True)
         sys.exit(2)
+    finally:
+        periodic.stop()
+        dump_csv(conn, config.csv)
+        conn.close()
 
-    logger.info("Program finished")
+    logger.info("Crawl complete")
