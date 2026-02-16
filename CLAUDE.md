@@ -19,11 +19,11 @@ Pre-commit hooks run: ruff lint+format, ty type check, uv lock check.
 
 Crawly is a sync BFS website link crawler. Entry point: `crawly:invoke` (`__init__.py`) -> `cli.py`.
 
-**Data flow:** CLI parses args -> loads TOML config -> inits SQLite DB (dropped+recreated each run) -> starts periodic CSV dump thread -> runs BFS crawl loop -> final CSV dump on exit.
+**Data flow:** CLI parses args -> loads TOML config -> inits in-memory SQLite DB -> starts periodic output dump thread -> runs BFS crawl loop -> final output dump on exit.
 
 **Key modules:**
 - `config.py` - `CrawlyConfig` dataclass, TOML loading (`.crawly` file), status code -> log level mapping, URL ignore regex matching
-- `db.py` - SQLite with WAL mode, `check_same_thread=False`. Single `urls` table; pending queue = `WHERE crawled_at IS NULL AND is_internal = 1`. Uses `INSERT OR IGNORE` for dedup.
+- `db.py` - In-memory SQLite with `check_same_thread=False`. Single `urls` table; pending queue = `WHERE crawled_at IS NULL AND is_internal = 1`. Uses `INSERT OR IGNORE` for dedup.
 - `crawler.py` - BFS loop using `httpx.Client(follow_redirects=False)`. Internal links are crawled recursively; external links get a single GET. Redirects record the target as a new URL without extracting links. Cross-language detection warns when e.g. `/nl/page` links to `/de/page`.
 - `export.py` - `PeriodicDump` runs a daemon timer thread (1s interval) doing SELECT-only reads. Output format determined by file extension: `.csv` (default) or `.xlsx` (via openpyxl).
 

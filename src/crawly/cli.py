@@ -31,9 +31,6 @@ from .logger import setup_logging
     help="Config file path",
 )
 @click.option(
-    "--db", "db_path", type=click.Path(), default=None, help="SQLite database path"
-)
-@click.option(
     "--output",
     "output_path",
     type=click.Path(),
@@ -47,7 +44,6 @@ def cli(
     save_log: bool,
     keep_query: bool,
     config_path: str,
-    db_path: str | None,
     output_path: str | None,
 ) -> None:
     """Crawl a website and check for broken links.
@@ -63,13 +59,11 @@ def cli(
         config.save_log = True
     if keep_query:
         config.keep_query = True
-    if db_path:
-        config.db = Path(db_path)
     if output_path:
         config.output = Path(output_path)
 
     logger = setup_logging(config.verbosity, config.save_log)
-    conn = init_db(config.db)
+    conn = init_db()
     periodic = PeriodicDump(conn, config.output)
     periodic.start()
 

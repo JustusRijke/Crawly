@@ -24,7 +24,6 @@ crawly URL [OPTIONS]
   --save-log            Write log output to log.txt
   --keep-query          Keep URL query parameters (default: strip)
   --config PATH         Config file path (default: .crawly)
-  --db PATH             SQLite database path (default: crawly.db)
   --output PATH         Output file path, .csv or .xlsx (default: crawly.csv)
   --version             Show version
 ```
@@ -34,7 +33,7 @@ crawly URL [OPTIONS]
 1. Starts at the given URL and extracts all `<a href>` links from the HTML
 2. Internal links (same domain) are crawled recursively
 3. External links are fetched once to check the status code
-4. Results are stored in a SQLite database
+4. Results are tracked in an in-memory SQLite database
 5. Every second, the database is dumped to the output file (so data is preserved on crash/abort)
 6. On completion (or CTRL-C), a final output dump is written
 
@@ -51,7 +50,6 @@ Crawly reads a `.crawly` TOML config file. CLI arguments override config values.
 keep_query = false
 save_log = false
 verbosity = 0
-db = "crawly.db"
 output = "crawly.csv"    # or "crawly.xlsx" for Excel
 
 [status_codes]

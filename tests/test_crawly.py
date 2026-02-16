@@ -26,7 +26,6 @@ from crawly.export import PeriodicDump, dump_output
 def test_load_config_defaults(tmp_path: Path) -> None:
     config = load_config(tmp_path / "nonexistent")
     assert config.keep_query is False
-    assert config.db == Path("crawly.db")
     assert should_ignore_url(config, "mailto:test@example.com")
 
 
@@ -38,7 +37,6 @@ def test_load_config_from_file(tmp_path: Path) -> None:
 keep_query = true
 save_log = true
 verbosity = 2
-db = "custom.db"
 output = "custom.csv"
 
 [status_codes]
@@ -57,7 +55,6 @@ prefixes = ["nl", "de"]
     assert config.keep_query is True
     assert config.save_log is True
     assert config.verbosity == 2
-    assert config.db == Path("custom.db")
     assert config.output == Path("custom.csv")
     assert config.status_codes["301"] == "info"
     assert config.language_prefixes == ["nl", "de"]
@@ -110,7 +107,7 @@ def test_should_ignore_url() -> None:
 
 
 def test_db_lifecycle(tmp_path: Path) -> None:
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
 
     assert add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
     assert not add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
@@ -129,7 +126,7 @@ def test_db_lifecycle(tmp_path: Path) -> None:
 
 
 def test_db_pending_skips_external(tmp_path: Path) -> None:
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     add_url(
         conn, "http://external.com", is_internal=False, found_on="http://example.com"
     )
@@ -141,7 +138,7 @@ def test_db_pending_skips_external(tmp_path: Path) -> None:
 
 
 def test_dump_output(tmp_path: Path) -> None:
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
     mark_crawled(conn, "http://example.com", 200, "2024-01-01T00:00:00")
 
@@ -166,7 +163,7 @@ def test_dump_output(tmp_path: Path) -> None:
 def test_dump_output_xlsx(tmp_path: Path) -> None:
     from openpyxl import load_workbook
 
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
     mark_crawled(conn, "http://example.com", 200, "2024-01-01T00:00:00")
 
@@ -189,14 +186,14 @@ def test_dump_output_xlsx(tmp_path: Path) -> None:
 
 
 def test_periodic_csv_dump_stop_before_start(tmp_path: Path) -> None:
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     periodic = PeriodicDump(conn, tmp_path / "out.csv")
     periodic.stop()  # stop without starting
     conn.close()
 
 
 def test_periodic_csv_dump_schedule_after_stop(tmp_path: Path) -> None:
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     periodic = PeriodicDump(conn, tmp_path / "out.csv")
     periodic._stop_event.set()
     periodic._schedule()  # should return immediately
@@ -205,7 +202,7 @@ def test_periodic_csv_dump_schedule_after_stop(tmp_path: Path) -> None:
 
 
 def test_periodic_csv_dump(tmp_path: Path) -> None:
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     add_url(conn, "http://example.com", is_internal=True, found_on="(start)")
 
     csv_path = tmp_path / "out.csv"
@@ -270,7 +267,7 @@ def test_crawl_basic(httpserver: HTTPServer, tmp_path: Path) -> None:
     )
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -289,7 +286,7 @@ def test_crawl_external_links_unreachable(
     )
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -312,7 +309,7 @@ def test_crawl_external_links_reachable(httpserver: HTTPServer, tmp_path: Path) 
     )
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -335,7 +332,7 @@ def test_crawl_internal_connection_error(
     # Don't register /broken-internal handler - httpserver will return 500
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -346,7 +343,7 @@ def test_crawl_internal_connection_error(
 
 def test_crawl_unreachable_start_url(tmp_path: Path) -> None:
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, "http://127.0.0.1:1")  # port 1, should fail to connect
 
     rows = get_all_rows(conn)
@@ -368,7 +365,7 @@ def test_crawl_redirect(httpserver: HTTPServer, tmp_path: Path) -> None:
     )
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -389,7 +386,7 @@ def test_crawl_redirect_no_location(httpserver: HTTPServer, tmp_path: Path) -> N
     )  # no Location header
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -412,7 +409,7 @@ def test_crawl_redirect_to_external(httpserver: HTTPServer, tmp_path: Path) -> N
     )
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -436,7 +433,7 @@ def test_crawl_redirect_to_ignored(httpserver: HTTPServer, tmp_path: Path) -> No
     )
 
     config = CrawlyConfig(ignore_urls=[re.compile(r"fonts\.googleapis")])
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -456,7 +453,7 @@ def test_crawl_ignore_urls(httpserver: HTTPServer, tmp_path: Path) -> None:
     )
 
     config = CrawlyConfig(ignore_urls=[re.compile(r"fonts\.googleapis\.com")])
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -483,7 +480,7 @@ def test_crawl_cross_language_warning(
     )
 
     config = CrawlyConfig(language_prefixes=["nl", "de"])
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
 
     with caplog.at_level(logging.WARNING):
         crawl(config, conn, httpserver.url_for("/"))
@@ -502,7 +499,7 @@ def test_crawl_keep_query(httpserver: HTTPServer, tmp_path: Path) -> None:
     )
 
     config = CrawlyConfig(keep_query=True)
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -520,7 +517,7 @@ def test_crawl_strip_query(httpserver: HTTPServer, tmp_path: Path) -> None:
     )
 
     config = CrawlyConfig(keep_query=False)
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -538,7 +535,7 @@ def test_crawl_duplicate_links(httpserver: HTTPServer, tmp_path: Path) -> None:
     )
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -557,7 +554,7 @@ def test_crawl_non_html_page(httpserver: HTTPServer, tmp_path: Path) -> None:
     )
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)
@@ -574,7 +571,7 @@ def test_crawl_http_error(httpserver: HTTPServer, tmp_path: Path) -> None:
     httpserver.expect_request("/broken").respond_with_data("Not Found", status=404)
 
     config = CrawlyConfig()
-    conn = init_db(tmp_path / "test.db")
+    conn = init_db()
     crawl(config, conn, httpserver.url_for("/"))
 
     rows = get_all_rows(conn)

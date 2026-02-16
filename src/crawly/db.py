@@ -1,6 +1,5 @@
 import sqlite3
 from dataclasses import dataclass
-from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS urls (
@@ -24,10 +23,8 @@ class UrlRow:
     crawled_at: str | None
 
 
-def init_db(path: Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(path, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("DROP TABLE IF EXISTS urls")
+def init_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
     conn.execute(SCHEMA)
     conn.commit()
     return conn

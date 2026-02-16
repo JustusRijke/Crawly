@@ -21,7 +21,6 @@ class CrawlyConfig:
     keep_query: bool = False
     save_log: bool = False
     verbosity: int = 0
-    db: Path = Path("crawly.db")
     output: Path = Path("crawly.csv")
     status_codes: dict[str, str] = field(
         default_factory=lambda: dict(DEFAULT_STATUS_CODES)
@@ -46,8 +45,6 @@ def load_config(path: Path) -> CrawlyConfig:
         config.save_log = opts["save_log"]
     if "verbosity" in opts:
         config.verbosity = opts["verbosity"]
-    if "db" in opts:
-        config.db = Path(opts["db"])
     if "output" in opts:
         config.output = Path(opts["output"])
 

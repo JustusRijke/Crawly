@@ -19,11 +19,8 @@ def test_cli_crawls_site(httpserver: HTTPServer) -> None:
 
     runner = CliRunner()
     with runner.isolated_filesystem():
-        result = runner.invoke(
-            cli, [httpserver.url_for("/"), "--db", "test.db", "--output", "test.csv"]
-        )
+        result = runner.invoke(cli, [httpserver.url_for("/"), "--output", "test.csv"])
         assert result.exit_code == 0
-        assert Path("test.db").exists()
         assert Path("test.csv").exists()
 
 
@@ -35,15 +32,7 @@ def test_cli_save_log(httpserver: HTTPServer) -> None:
     runner = CliRunner()
     with runner.isolated_filesystem():
         result = runner.invoke(
-            cli,
-            [
-                httpserver.url_for("/"),
-                "--save-log",
-                "--db",
-                "t.db",
-                "--output",
-                "t.csv",
-            ],
+            cli, [httpserver.url_for("/"), "--save-log", "--output", "t.csv"]
         )
         assert result.exit_code == 0
         assert Path("log.txt").exists()
@@ -57,7 +46,7 @@ def test_cli_verbose(httpserver: HTTPServer) -> None:
     runner = CliRunner()
     with runner.isolated_filesystem():
         result = runner.invoke(
-            cli, [httpserver.url_for("/"), "-v", "--db", "t.db", "--output", "t.csv"]
+            cli, [httpserver.url_for("/"), "-v", "--output", "t.csv"]
         )
         assert result.exit_code == 0
 
@@ -73,9 +62,7 @@ def test_cli_with_config_file(httpserver: HTTPServer) -> None:
             "[options]\nsave_log = true\nverbosity = 2\n",
             encoding="utf-8",
         )
-        result = runner.invoke(
-            cli, [httpserver.url_for("/"), "--db", "t.db", "--output", "t.csv"]
-        )
+        result = runner.invoke(cli, [httpserver.url_for("/"), "--output", "t.csv"])
         assert result.exit_code == 0
         assert Path("log.txt").exists()
 
@@ -88,20 +75,12 @@ def test_cli_keep_query_flag(httpserver: HTTPServer) -> None:
     runner = CliRunner()
     with runner.isolated_filesystem():
         result = runner.invoke(
-            cli,
-            [
-                httpserver.url_for("/"),
-                "--keep-query",
-                "--db",
-                "t.db",
-                "--output",
-                "t.csv",
-            ],
+            cli, [httpserver.url_for("/"), "--keep-query", "--output", "t.csv"]
         )
         assert result.exit_code == 0
 
 
-def test_cli_default_db_csv(httpserver: HTTPServer) -> None:
+def test_cli_default_output(httpserver: HTTPServer) -> None:
     httpserver.expect_request("/").respond_with_data(
         "<html><body></body></html>", content_type="text/html"
     )
@@ -110,7 +89,6 @@ def test_cli_default_db_csv(httpserver: HTTPServer) -> None:
     with runner.isolated_filesystem():
         result = runner.invoke(cli, [httpserver.url_for("/")])
         assert result.exit_code == 0
-        assert Path("crawly.db").exists()
         assert Path("crawly.csv").exists()
 
 
@@ -129,8 +107,6 @@ def test_cli_via_subprocess(httpserver: HTTPServer) -> None:
         [
             "crawly",
             httpserver.url_for("/"),
-            "--db",
-            "/tmp/test_crawly.db",
             "--output",
             "/tmp/test_crawly.csv",
         ],

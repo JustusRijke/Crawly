@@ -6,7 +6,6 @@
 keep_query = false        # Keep URL query parameters (default: strip ?key=value)
 save_log = false          # Write log output to log.txt
 verbosity = 0             # 0 = WARNING, 1 = INFO, 2 = DEBUG
-db = "crawly.db"          # SQLite database path
 output = "crawly.csv"     # Output file path (.csv or .xlsx)
 
 [status_codes]
