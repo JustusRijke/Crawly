@@ -139,6 +139,8 @@ def _crawl_page(
         )
 
         if add_url(conn, normalized, is_internal=internal, found_on=url, language=lang):
+            kind = "internal" if internal else "external"
+            logger.info("Found new %s URL: %s (on %s)", kind, normalized, url)
             if internal:
                 check_cross_language(url, normalized, config.language_prefixes)
             if not internal:
