@@ -187,6 +187,14 @@ def test_dump_output_xlsx(tmp_path: Path) -> None:
     conn.close()
 
 
+def test_dump_output_xlsx_empty(tmp_path: Path) -> None:
+    conn = init_db()
+    xlsx_path = tmp_path / "empty.xlsx"
+    dump_output(conn, xlsx_path)
+    assert xlsx_path.exists()
+    conn.close()
+
+
 def test_periodic_csv_dump_stop_before_start(tmp_path: Path) -> None:
     conn = init_db()
     periodic = PeriodicDump(conn, tmp_path / "out.csv")

@@ -4,6 +4,7 @@ import threading
 from pathlib import Path
 
 from openpyxl import Workbook
+from openpyxl.worksheet.table import Table, TableStyleInfo
 
 from .db import get_all_rows
 
@@ -51,6 +52,14 @@ def _dump_xlsx(conn: sqlite3.Connection, path: Path) -> None:
                 row.crawled_at,
             ]
         )
+    if rows:
+        last_row = len(rows) + 1
+        last_col = chr(ord("A") + len(COLUMNS) - 1)
+        table = Table(displayName="CrawlyResults", ref=f"A1:{last_col}{last_row}")
+        table.tableStyleInfo = TableStyleInfo(
+            name="TableStyleMedium9", showRowStripes=True
+        )
+        ws.add_table(table)
     wb.save(path)
 
 
