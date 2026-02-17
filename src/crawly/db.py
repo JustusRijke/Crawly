@@ -71,3 +71,36 @@ def get_all_rows(conn: sqlite3.Connection) -> list[UrlRow]:
         "SELECT url, status_code, is_internal, found_on, language, crawled_at FROM urls"
     ).fetchall()
     return [UrlRow(*row) for row in rows]
+
+
+@dataclass
+class CrawlStats:
+    total: int
+    internal: int
+    external: int
+    ok: int
+    warnings: int
+    errors: int
+
+
+def get_stats(conn: sqlite3.Connection) -> CrawlStats:
+    row = conn.execute(
+        """
+        SELECT
+            COUNT(*),
+            SUM(is_internal),
+            SUM(NOT is_internal),
+            SUM(status_code BETWEEN 200 AND 299),
+            SUM(status_code BETWEEN 300 AND 399),
+            SUM(status_code >= 400 OR status_code = 0)
+        FROM urls WHERE crawled_at IS NOT NULL
+        """
+    ).fetchone()
+    return CrawlStats(
+        total=row[0],
+        internal=row[1] or 0,
+        external=row[2] or 0,
+        ok=row[3] or 0,
+        warnings=row[4] or 0,
+        errors=row[5] or 0,
+    )

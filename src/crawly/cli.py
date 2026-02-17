@@ -1,11 +1,13 @@
+import sqlite3
 import sys
+import time
 from pathlib import Path
 
 import click
 
 from .config import load_config
 from .crawler import crawl
-from .db import init_db
+from .db import get_stats, init_db
 from .export import PeriodicDump, dump_output
 from .logger import setup_logging
 
@@ -50,7 +52,11 @@ def cli(
 
     URLS are the starting URLs to crawl (e.g. http://localhost/nl http://localhost/fr).
     """
-    config = load_config(Path(config_path))
+    config_file = Path(config_path)
+    config = load_config(config_file)
+
+    if config_file.exists():
+        click.echo(f"Config: {config_file.resolve()}")
 
     # CLI args override config
     if verbosity:
@@ -65,12 +71,15 @@ def cli(
     # Merge URLs: CLI args take precedence, fall back to config
     all_urls = list(urls) if urls else config.urls
     if not all_urls:
-        raise click.UsageError("No URLs provided. Pass URLs as arguments or define them in the config file.")
+        raise click.UsageError(
+            "No URLs provided. Pass URLs as arguments or define them in the config file."
+        )
 
     logger = setup_logging(config.verbosity, config.save_log)
     conn = init_db()
     periodic = PeriodicDump(conn, config.output)
     periodic.start()
+    t0 = time.monotonic()
 
     try:
         crawl(config, conn, all_urls)
@@ -80,8 +89,29 @@ def cli(
         logger.critical("Error: %s", e, exc_info=True)
         sys.exit(2)
     finally:
+        elapsed = time.monotonic() - t0
         periodic.stop()
         dump_output(conn, config.output)
+        _print_recap(conn, elapsed)
         conn.close()
 
-    logger.info("Crawl complete")
+
+def _format_elapsed(seconds: float) -> str:
+    if seconds < 60:
+        return f"{seconds:.1f}s"
+    minutes, secs = divmod(int(seconds), 60)
+    return f"{minutes}m{secs}s"
+
+
+def _print_recap(conn: sqlite3.Connection, elapsed: float) -> None:
+    stats = get_stats(conn)
+    click.echo("")
+    click.echo(
+        f"Crawled {stats.total} URLs "
+        f"({stats.internal} internal, {stats.external} external) "
+        f"in {_format_elapsed(elapsed)}"
+    )
+    if stats.warnings:
+        click.echo(f"  {stats.warnings} warnings (3xx)")
+    if stats.errors:
+        click.echo(f"  {stats.errors} errors (4xx/5xx/failed)")

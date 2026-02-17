@@ -38,6 +38,7 @@ URLs can be passed as arguments or defined in the config file. CLI arguments tak
 4. Results are tracked in an in-memory SQLite database
 5. Every second, the database is dumped to the output file (so data is preserved on crash/abort)
 6. On completion (or CTRL-C), a final output dump is written
+7. A recap is printed showing URLs crawled, warnings/errors, and elapsed time
 
 ### Cross-language detection
 
