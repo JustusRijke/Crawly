@@ -68,11 +68,14 @@ def extract_links(
     return links
 
 
-def crawl(config: CrawlyConfig, conn: sqlite3.Connection, start_url: str) -> None:
-    base_netloc = urlparse(start_url).netloc
-    normalized_start = normalize_url(start_url, config.keep_query)
+def crawl(
+    config: CrawlyConfig, conn: sqlite3.Connection, start_urls: list[str]
+) -> None:
+    base_netloc = urlparse(start_urls[0]).netloc
 
-    add_url(conn, normalized_start, is_internal=True, found_on="(start)")
+    for start_url in start_urls:
+        normalized = normalize_url(start_url, config.keep_query)
+        add_url(conn, normalized, is_internal=True, found_on="(start)")
 
     headers = {"User-Agent": "Mozilla/5.0 (compatible; Crawly/1.0)"}
     with httpx.Client(follow_redirects=False, timeout=30, headers=headers) as client:

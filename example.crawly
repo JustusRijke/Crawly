@@ -2,6 +2,12 @@
 # Copy to .crawly and adjust to your needs.
 # All values shown are the defaults. CLI arguments override these.
 
+# Starting URLs to crawl. CLI arguments override these if provided.
+urls = [
+    # "http://localhost/nl",
+    # "http://localhost/fr",
+]
+
 [options]
 keep_query = false        # Keep URL query parameters (default: strip ?key=value)
 save_log = false          # Write log output to log.txt

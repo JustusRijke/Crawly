@@ -18,6 +18,7 @@ DEFAULT_IGNORE_URLS: list[str] = [
 
 @dataclass
 class CrawlyConfig:
+    urls: list[str] = field(default_factory=list)
     keep_query: bool = False
     save_log: bool = False
     verbosity: int = 0
@@ -38,6 +39,8 @@ def load_config(path: Path) -> CrawlyConfig:
 
     with path.open("rb") as f:
         data = tomllib.load(f)
+
+    config.urls = data.get("urls", [])
 
     opts = data.get("options", {})
     if "keep_query" in opts:

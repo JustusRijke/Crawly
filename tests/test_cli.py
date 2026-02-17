@@ -92,6 +92,30 @@ def test_cli_default_output(httpserver: HTTPServer) -> None:
         assert Path("crawly.csv").exists()
 
 
+def test_cli_urls_from_config(httpserver: HTTPServer) -> None:
+    httpserver.expect_request("/").respond_with_data(
+        "<html><body></body></html>", content_type="text/html"
+    )
+
+    runner = CliRunner()
+    with runner.isolated_filesystem():
+        Path(".crawly").write_text(
+            f'urls = ["{httpserver.url_for("/")}"]',
+            encoding="utf-8",
+        )
+        result = runner.invoke(cli, ["--output", "t.csv"])
+        assert result.exit_code == 0
+        assert Path("t.csv").exists()
+
+
+def test_cli_no_urls_error() -> None:
+    runner = CliRunner()
+    with runner.isolated_filesystem():
+        result = runner.invoke(cli, ["--output", "t.csv"])
+        assert result.exit_code != 0
+        assert "No URLs provided" in result.output
+
+
 def test_cli_version() -> None:
     runner = CliRunner()
     result = runner.invoke(cli, ["--version"])

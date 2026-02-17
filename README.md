@@ -19,7 +19,7 @@ crawly http://localhost
 ### Options
 
 ```
-crawly URL [OPTIONS]
+crawly [URL...] [OPTIONS]
   -v/--verbose          Increase verbosity (repeatable: -v for INFO, -vv for DEBUG)
   --save-log            Write log output to log.txt
   --keep-query          Keep URL query parameters (default: strip)
@@ -27,6 +27,8 @@ crawly URL [OPTIONS]
   --output PATH         Output file path, .csv or .xlsx (default: crawly.csv)
   --version             Show version
 ```
+
+URLs can be passed as arguments or defined in the config file. CLI arguments take precedence.
 
 ### How it works
 
@@ -46,6 +48,9 @@ For multilingual sites, Crawly detects language prefixes in URL paths (e.g. `/nl
 Crawly reads a `.crawly` TOML config file. CLI arguments override config values.
 
 ```toml
+# Starting URLs (can also be passed as CLI arguments)
+urls = ["http://localhost/nl", "http://localhost/fr"]
+
 [options]
 keep_query = false
 save_log = false

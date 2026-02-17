@@ -33,6 +33,8 @@ def test_load_config_from_file(tmp_path: Path) -> None:
     config_file = tmp_path / ".crawly"
     config_file.write_text(
         """
+urls = ["http://localhost/nl", "http://localhost/fr"]
+
 [options]
 keep_query = true
 save_log = true
@@ -53,6 +55,7 @@ prefixes = ["nl", "de"]
         encoding="utf-8",
     )
     config = load_config(config_file)
+    assert config.urls == ["http://localhost/nl", "http://localhost/fr"]
     assert config.keep_query is True
     assert config.save_log is True
     assert config.verbosity == 2
@@ -292,7 +295,7 @@ def test_crawl_basic(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     urls = {r.url for r in rows}
@@ -311,7 +314,7 @@ def test_crawl_external_links_unreachable(
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     external = [r for r in rows if not r.is_internal]
@@ -334,7 +337,7 @@ def test_crawl_external_links_reachable(httpserver: HTTPServer, tmp_path: Path) 
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     external = [r for r in rows if not r.is_internal]
@@ -357,7 +360,7 @@ def test_crawl_internal_connection_error(
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     broken = next(r for r in rows if "/broken-internal" in r.url)
@@ -368,7 +371,7 @@ def test_crawl_internal_connection_error(
 def test_crawl_unreachable_start_url(tmp_path: Path) -> None:
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, "http://127.0.0.1:1")  # port 1, should fail to connect
+    crawl(config, conn, ["http://127.0.0.1:1"])  # port 1, should fail to connect
 
     rows = get_all_rows(conn)
     assert len(rows) == 1
@@ -390,7 +393,7 @@ def test_crawl_redirect(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     urls = {r.url for r in rows}
@@ -411,7 +414,7 @@ def test_crawl_redirect_no_location(httpserver: HTTPServer, tmp_path: Path) -> N
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     redir = next(r for r in rows if "/redir" in r.url)
@@ -434,7 +437,7 @@ def test_crawl_redirect_to_external(httpserver: HTTPServer, tmp_path: Path) -> N
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     external = [r for r in rows if not r.is_internal]
@@ -458,7 +461,7 @@ def test_crawl_redirect_to_ignored(httpserver: HTTPServer, tmp_path: Path) -> No
 
     config = CrawlyConfig(ignore_urls=[re.compile(r"fonts\.googleapis")])
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     assert not any("googleapis" in r.url for r in rows)
@@ -478,7 +481,7 @@ def test_crawl_ignore_urls(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig(ignore_urls=[re.compile(r"fonts\.googleapis\.com")])
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     assert not any("googleapis" in r.url for r in rows)
@@ -507,7 +510,7 @@ def test_crawl_cross_language_warning(
     conn = init_db()
 
     with caplog.at_level(logging.WARNING):
-        crawl(config, conn, httpserver.url_for("/"))
+        crawl(config, conn, [httpserver.url_for("/")])
 
     assert any("Cross-language" in msg for msg in caplog.messages)
     conn.close()
@@ -524,7 +527,7 @@ def test_crawl_keep_query(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig(keep_query=True)
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     assert any("q=1" in r.url for r in rows)
@@ -542,7 +545,7 @@ def test_crawl_strip_query(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig(keep_query=False)
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     assert not any("q=1" in r.url for r in rows)
@@ -560,7 +563,7 @@ def test_crawl_duplicate_links(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     page_rows = [r for r in rows if "/page" in r.url]
@@ -579,7 +582,7 @@ def test_crawl_non_html_page(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     json_row = next(r for r in rows if "data.json" in r.url)
@@ -596,7 +599,7 @@ def test_crawl_http_error(httpserver: HTTPServer, tmp_path: Path) -> None:
 
     config = CrawlyConfig()
     conn = init_db()
-    crawl(config, conn, httpserver.url_for("/"))
+    crawl(config, conn, [httpserver.url_for("/")])
 
     rows = get_all_rows(conn)
     broken_row = next(r for r in rows if "/broken" in r.url)

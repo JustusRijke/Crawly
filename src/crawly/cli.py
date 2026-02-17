@@ -11,7 +11,7 @@ from .logger import setup_logging
 
 
 @click.command()
-@click.argument("url", type=str)
+@click.argument("urls", nargs=-1, required=False, type=str)
 @click.option(
     "-v",
     "--verbose",
@@ -39,7 +39,7 @@ from .logger import setup_logging
 )
 @click.version_option(package_name="crawly")
 def cli(
-    url: str,
+    urls: tuple[str, ...],
     verbosity: int,
     save_log: bool,
     keep_query: bool,
@@ -48,7 +48,7 @@ def cli(
 ) -> None:
     """Crawl a website and check for broken links.
 
-    URL is the starting URL to crawl (e.g. http://localhost).
+    URLS are the starting URLs to crawl (e.g. http://localhost/nl http://localhost/fr).
     """
     config = load_config(Path(config_path))
 
@@ -62,13 +62,18 @@ def cli(
     if output_path:
         config.output = Path(output_path)
 
+    # Merge URLs: CLI args take precedence, fall back to config
+    all_urls = list(urls) if urls else config.urls
+    if not all_urls:
+        raise click.UsageError("No URLs provided. Pass URLs as arguments or define them in the config file.")
+
     logger = setup_logging(config.verbosity, config.save_log)
     conn = init_db()
     periodic = PeriodicDump(conn, config.output)
     periodic.start()
 
     try:
-        crawl(config, conn, url)
+        crawl(config, conn, all_urls)
     except KeyboardInterrupt:  # pragma: no cover
         logger.info("Interrupted by user")
     except Exception as e:  # pragma: no cover
