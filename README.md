@@ -1,8 +1,8 @@
 # Crawly
 
-A website link checker that crawls from a given URL, stores results in SQLite, and reports broken/redirect links.
+A website link checker that crawls from a given URL, and reports broken/redirect links and unwanted cross-language links.
 
-Inspired by [LinkChecker](https://linkchecker.github.io/linkchecker/man/linkchecker.html) but much simpler.
+Inspired by [LinkChecker](https://linkchecker.github.io/linkchecker/man/linkchecker.html) but with less features and geared towards checking broken links on multilingual Wordpress websites.
 
 ## Installation
 
@@ -13,7 +13,7 @@ uv sync
 ## Usage
 
 ```bash
-crawly http://localhost
+crawly https://mywebsite.com
 ```
 
 ### Options
@@ -50,27 +50,33 @@ Crawly reads a `.crawly` TOML config file. CLI arguments override config values.
 
 ```toml
 # Starting URLs (can also be passed as CLI arguments)
-urls = ["http://localhost/nl", "http://localhost/fr"]
+urls = ["https://mywebsite.com/nl/", "https://mywebsite.com/fr/"]
 
 [options]
-keep_query = false
-save_log = false
-verbosity = 0
-output = "crawly.csv"    # or "crawly.xlsx" for Excel
+keep_query = false        # Keep URL query parameters (default: strip ?key=value)
+save_log = false          # Write log output to log.txt
+verbosity = 0             # 0 = WARNING, 1 = INFO, 2 = DEBUG
+output = "crawly.csv"     # Output file path (.csv or .xlsx)
 
 [status_codes]
-# Log level per status code pattern. Exact codes override patterns.
+# Log level per HTTP status code. Exact codes override patterns.
+# Available levels: debug, info, warning, error, critical
 "2xx" = "info"
 "3xx" = "warning"
-"301" = "info"        # override: 301 is just info
 "4xx" = "error"
 "5xx" = "error"
+# "301" = "info"          # Example: downgrade 301 redirects to info
 
 [ignore]
-# URLs matching any regex are skipped entirely (not fetched, not stored)
+# URLs matching any regex pattern are skipped entirely (not fetched, not stored).
 urls = [
-    "^https?://fonts\\.googleapis\\.com",
     "^mailto:",
+]
+
+# Links inside <div> elements with these CSS classes are ignored during extraction.
+# Useful for language switchers or navigation elements that trigger false warnings.
+divs = [
+    "trp-language-switcher",
 ]
 
 [languages]
