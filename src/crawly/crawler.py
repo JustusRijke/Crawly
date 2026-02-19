@@ -61,7 +61,7 @@ def extract_links(
                 div.decompose()
     links = []
     for tag in soup.find_all("a", href=True):
-        href = tag["href"]
+        href = str(tag["href"])
         absolute = urljoin(base_url, href)
         if urlparse(absolute).scheme in ("http", "https"):
             links.append(absolute)
